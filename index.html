@@ -135,6 +135,7 @@ body.present .side{display:none}
           <button data-q="ring" aria-pressed="true">VĐ 2·3·4</button>
           <button data-q="exp" aria-pressed="true">Cao tốc</button>
           <button data-q="ql" aria-pressed="false">QL/Tỉnh lộ</button>
+          <button data-q="catchment" aria-pressed="false">Tập kết nguồn hàng</button>
           <button data-q="labels" aria-pressed="true">Nhãn</button>
         </div>
         <p id="routeNote"></p>
@@ -283,8 +284,8 @@ const flows={
 
 const colors={port:"#69edce",depot:"#b9abff",industry:"#b5e69c",planned:"#ff7eb6"};
 const $=s=>document.querySelector(s),pane=$("#pane");
-let mode="region",tab="regional",route="future",flowOn=true,baseIdx=0,detail="";
-const layers={port:true,depot:true,industry:true,planned:true,ring:true,exp:true,ql:false,rivers:true,bound:true,labels:true};
+let mode="region",tab="regional",route="future",flowOn=true,baseIdx=0,detail="",focusPort=null;
+const layers={port:true,depot:true,industry:true,planned:true,ring:true,exp:true,ql:false,rivers:true,bound:true,catchment:false,labels:true};
 
 // Khởi tạo Leaflet Map
 const map=L.map("lmap",{zoomControl:false}).setView([10.84,106.81],10);
@@ -311,6 +312,7 @@ const grp={
   depot:L.layerGroup().addTo(map),
   industry:L.layerGroup().addTo(map),
   planned:L.layerGroup().addTo(map),
+  catchment:L.layerGroup(),
   search:L.layerGroup().addTo(map)
 };
 
@@ -364,8 +366,41 @@ function drawAll(){
   });
 }
 
+function drawCatchment(){
+  grp.catchment.clearLayers();
+  if(!layers.catchment)return;
+  const kcns=assets.map((a,i)=>({a,i})).filter(({a})=>a[2]==="industry"&&a[5]==="region");
+  const ports=assets.map((a,i)=>({a,i})).filter(({a})=>a[5]==="region"&&(a[2]==="port"||a[2]==="depot"||a[2]==="planned")&&!a[0].includes("Cần Giờ"));
+  if(focusPort!==null&&assets[focusPort]&&assets[focusPort][2]!=="industry"){
+    const p=assets[focusPort],pll=L.latLng(p[1]);
+    const near=kcns.map(k=>({k,d:pll.distanceTo(L.latLng(k.a[1]))})).sort((x,y)=>x.d-y.d).slice(0,3);
+    L.circle(p[1],{radius:12000,color:"#69edce",weight:1.5,dashArray:"6 5",fillColor:"#69edce",fillOpacity:.06}).addTo(grp.catchment);
+    near.forEach(({k,d})=>{
+      L.circle(k.a[1],{radius:2800,color:"#ffd076",weight:2.8,dashArray:"5 4",fillColor:"#ffd076",fillOpacity:.22}).addTo(grp.catchment);
+      const line=L.polyline([k.a[1],p[1]],{color:"#ffd076",weight:2.8,dashArray:"6 4"}).addTo(grp.catchment);
+      line.bindTooltip((d/1000).toFixed(1)+" km",{permanent:true,direction:"center",className:"map-lbl road"});
+    });
+    return;
+  }
+  const activePorts=new Set();
+  kcns.forEach(({a:k})=>{
+    const kll=L.latLng(k[1]);
+    let best=null,bestD=Infinity;
+    ports.forEach(({a:p,i})=>{const d=kll.distanceTo(L.latLng(p[1]));if(d<bestD){bestD=d;best={p,i}}});
+    if(best){
+      activePorts.add(best.i);
+      L.circle(k[1],{radius:2600,color:"#ffd076",weight:2.5,dashArray:"5 4",fillColor:"#ffd076",fillOpacity:.2}).addTo(grp.catchment);
+      const line=L.polyline([k[1],best.p[1]],{color:"#ffd076",weight:2.2,dashArray:"5 4",opacity:.9}).addTo(grp.catchment);
+      line.bindPopup("<b>"+k[0]+"</b> → <b>"+best.p[0]+"</b><br>Khoảng cách chim bay: <b>"+(bestD/1000).toFixed(1)+" km</b>");
+    }
+  });
+  activePorts.forEach(idx=>{
+    L.circle(assets[idx][1],{radius:4200,color:"#69edce",weight:1.5,dashArray:"4 4",fillColor:"#69edce",fillOpacity:.08}).addTo(grp.catchment);
+  });
+}
+
 function syncVisibility(){
-  ["rivers","ring","exp","ql","bound","port","depot","industry","planned"].forEach(k=>{
+  ["rivers","ring","exp","ql","bound","port","depot","industry","planned","catchment"].forEach(k=>{
     if(layers[k])map.addLayer(grp[k]);else map.removeLayer(grp[k]);
   });
   if(flowOn)map.addLayer(grp.flow);else map.removeLayer(grp.flow);
@@ -384,7 +419,7 @@ function swap(m){
 }
 function setTab(t){tab=t;document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));render()}
 function chooseZone(i){const [name,area,ll,desc]=zones[i];detail='<div class="detail"><strong>PK0'+(i+1)+' · '+name+'</strong><p>'+area+' ha · '+desc+'</p>'+link(i===1?1:i===2?2:0)+'</div>';if(ll){swap("local");map.flyTo(ll,14,{duration:.7})}setTab("plan")}
-function chooseAsset(i,focus){const [name,ll,type,desc,src]=assets[i];const tag=type==="planned"?'<span class="badge badge-plan">Dự kiến</span>':type==="port"||type==="depot"?'<span class="badge badge-now">Hiện hữu</span>':'';detail='<div class="detail"><strong>'+name+tag+'</strong><p>'+desc+'</p><p><a target="_blank" rel="noopener" href="'+gmapsUrl(ll)+'">Mở vị trí trên Google Maps ↗</a> · '+link(src)+'</p></div>';if(focus)map.flyTo(ll,13,{duration:.7});render()}
+function chooseAsset(i,focus){const [name,ll,type,desc,src]=assets[i];const tag=type==="planned"?'<span class="badge badge-plan">Dự kiến</span>':type==="port"||type==="depot"?'<span class="badge badge-now">Hiện hữu</span>':'';let extra="";if(type!=="industry"){focusPort=i;if(layers.catchment){drawCatchment();const kcns=assets.filter(a=>a[2]==="industry"&&a[5]==="region").map(k=>({n:k[0],d:L.latLng(ll).distanceTo(L.latLng(k[1]))})).sort((a,b)=>a.d-b.d).slice(0,3);extra='<p style="color:#ffd076;margin-top:4px"><b>KCN gần nhất:</b> '+kcns.map(x=>x.n+' ('+(x.d/1000).toFixed(1)+' km)').join(', ')+'</p>';}}detail='<div class="detail"><strong>'+name+tag+'</strong><p>'+desc+'</p>'+extra+'<p><a target="_blank" rel="noopener" href="'+gmapsUrl(ll)+'">Mở vị trí trên Google Maps ↗</a> · '+link(src)+'</p></div>';if(focus)map.flyTo(ll,13,{duration:.7});render()}
 function chooseRoad(idx){const r=roads[idx];detail='<div class="detail"><strong>'+r.id+' · '+r.name+'</strong><p>Chiều dài hiển thị: ~'+pathKm(r.pts)+' km. Trục kết nối vùng giữa Sông Sài Gòn – Sông Đồng Nai.</p></div>';if(!layers[r.kind]){layers[r.kind]=true;syncVisibility()}map.flyTo(r.labelAt,11,{duration:.7});render()}
 
 function render(){
@@ -415,7 +450,7 @@ function render(){
     '<div class="card it"><strong>4. Dashboard KPI cho Ban Giám đốc</strong>Theo dõi sản lượng TEU từng KCN đổ về từng cảng, cảnh báo điểm nghẽn và tối ưu chi phí Đường bộ vs Sà lan.</div>';
   }
   if(tab==="plan")pane.innerHTML='<h2>Tám phân khu Cái Mép Hạ</h2>'+detail+zones.map(([n,a],i)=>row(n,a+' ha','0'+(i+1),'data-zone',i)).join("")+'<div class="note"><b>Chênh lệch 365,75 ha</b><br>Tổng 8 mục liệt kê là 3.808,60 ha so với 4.174,35 ha toàn khu.</div>';
-  if(tab==="layers")pane.innerHTML='<h2>Lớp hiển thị GIS</h2>'+Object.entries({rivers:"Sông Sài Gòn, Đồng Nai, Thị Vải",port:"Cảng hiện hữu",depot:"Kho, bãi và ICD",planned:"Cảng dự kiến (An Sơn, An Điền, An Hữu, Cần Giờ)",industry:"KCN / CCN giữa 2 sông",ring:"Đường Vành đai (VĐ2, VĐ3, VĐ4)",exp:"Đường Cao tốc",ql:"Quốc lộ & Tỉnh lộ nhánh",bound:"PK02 · ranh tham vấn ĐTM",labels:"Nhãn tên trên bản đồ"}).map(([k,n])=>'<label><input type="checkbox" data-layer="'+k+'" '+(layers[k]?"checked":"")+'>'+n+'</label>').join("");
+  if(tab==="layers")pane.innerHTML='<h2>Lớp hiển thị GIS</h2>'+Object.entries({rivers:"Sông Sài Gòn, Đồng Nai, Thị Vải",port:"Cảng hiện hữu",depot:"Kho, bãi và ICD",planned:"Cảng dự kiến (An Sơn, An Điền, An Hữu, Cần Giờ)",industry:"KCN / CCN giữa 2 sông",catchment:"Tập kết nguồn hàng (Khoanh KCN gần nhất)",ring:"Đường Vành đai (VĐ2, VĐ3, VĐ4)",exp:"Đường Cao tốc",ql:"Quốc lộ & Tỉnh lộ nhánh",bound:"PK02 · ranh tham vấn ĐTM",labels:"Nhãn tên trên bản đồ"}).map(([k,n])=>'<label><input type="checkbox" data-layer="'+k+'" '+(layers[k]?"checked":"")+'>'+n+'</label>').join("");
   if(tab==="sources")pane.innerHTML='<h2>Nguồn dữ liệu</h2><p>Nền bản đồ Google Maps / Esri / CartoDB trực tuyến ở mọi mức zoom. Tọa độ cảng &amp; ICD đối chiếu theo công bố và Google Maps.</p>'+sources.map((_,i)=>'<div class="source">'+link(i)+'</div>').join("");
 }
 
@@ -427,9 +462,9 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{detail="";setT
 document.querySelectorAll("[data-route]").forEach(b=>b.onclick=()=>{route=b.dataset.route;flowOn=true;$("#flowBtn").setAttribute("aria-pressed","true");routeText();drawAll();syncVisibility()});
 $("#flowBtn").onclick=()=>{flowOn=!flowOn;$("#flowBtn").setAttribute("aria-pressed",flowOn);syncVisibility()};
 $("#baseBtn").onclick=()=>{map.removeLayer(baseLayers[baseIdx].layer);baseIdx=(baseIdx+1)%baseLayers.length;baseLayers[baseIdx].layer.addTo(map);$("#baseBtn").textContent=baseLayers[baseIdx].name};
-$("#layerbar").onclick=e=>{const b=e.target.closest("[data-q]");if(!b)return;const k=b.dataset.q;if(k==="ports"){const v=!(layers.port&&layers.depot);layers.port=v;layers.depot=v}else{layers[k]=!layers[k]}if(k==="labels")drawAll();syncVisibility()};
+$("#layerbar").onclick=e=>{const b=e.target.closest("[data-q]");if(!b)return;const k=b.dataset.q;if(k==="ports"){const v=!(layers.port&&layers.depot);layers.port=v;layers.depot=v}else{layers[k]=!layers[k];if(k==="catchment"){focusPort=null;drawCatchment()}}if(k==="labels")drawAll();syncVisibility()};
 pane.onclick=e=>{const z=e.target.closest("[data-zone]"),a=e.target.closest("[data-asset]"),rd=e.target.closest("[data-road]");if(z)chooseZone(+z.dataset.zone);if(a)chooseAsset(+a.dataset.asset,true);if(rd)chooseRoad(+rd.dataset.road)};
-pane.onchange=e=>{const k=e.target.dataset.layer;if(k){layers[k]=e.target.checked;if(k==="labels")drawAll();syncVisibility()}};
+pane.onchange=e=>{const k=e.target.dataset.layer;if(k){layers[k]=e.target.checked;if(k==="labels")drawAll();if(k==="catchment"){focusPort=null;drawCatchment()}syncVisibility()}};
 $("#toggleLegend").onclick=()=>{const b=$("#legendBody"),h=b.hidden=!b.hidden;$("#toggleLegend").textContent=h?"Mở rộng":"Thu gọn"};
 $("#present").onclick=async()=>{const on=document.body.classList.toggle("present");$("#present").textContent=on?"Hiện bảng dữ liệu":"Trình chiếu ⛶";setTimeout(()=>map.invalidateSize(),150);try{if(on&&!document.fullscreenElement)await document.documentElement.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch{}};
 
