@@ -88,6 +88,7 @@ body.present .main{height:calc(100dvh - 58px);grid-template-columns:1fr}
 body.present .side{display:none}
 @keyframes dashmove{to{stroke-dashoffset:-28}}
 .flow-anim{animation:dashmove 1.1s linear infinite}
+.arrow-head{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:14px solid var(--ac,#ffd076);filter:drop-shadow(0 1px 3px #000)}
 @media(max-width:900px){header{height:auto;padding:10px 12px}.metrics{grid-template-columns:1fr 1fr}.main{grid-template-columns:1fr;height:auto}.map-wrap{height:66vh;min-height:440px}.side{max-height:none}.searchbox input{width:140px}}
 </style>
 </head>
@@ -288,8 +289,8 @@ const $=s=>document.querySelector(s),pane=$("#pane");
 let mode="region",tab="regional",route="future",flowOn=true,baseIdx=0,detail="",focusIdx=null;
 const layers={port:true,depot:true,industry:true,planned:true,ring:true,exp:true,ql:false,rivers:true,bound:true,ringKcn:false,ringPort:false,suggest:false,labels:true};
 
-// Khởi tạo Leaflet Map
-const map=L.map("lmap",{zoomControl:false}).setView([10.84,106.81],10);
+// Khởi tạo Leaflet Map (tập trung Sông Sài Gòn nhánh TP.HCM)
+const map=L.map("lmap",{zoomControl:false}).setView([10.92,106.69],11);
 L.control.zoom({position:"bottomright"}).addTo(map);
 L.control.scale({metric:true,imperial:false,position:"bottomright"}).addTo(map);
 
@@ -382,6 +383,16 @@ const kcnHints={
   "KCN Phú Mỹ":{port:"Cảng cạn Cái Mép",why:"Ngay sát cụm cảng nước sâu Cái Mép – Thị Vải"}
 };
 
+function addArrow(fromLL,toLL,color,text,group){
+  const ln=L.polyline([fromLL,toLL],{color,weight:3,dashArray:"8 6",className:"flow-anim",opacity:.96}).addTo(group);
+  if(text)ln.bindTooltip(text,{permanent:true,direction:"center",className:"map-lbl road"});
+  const p1=map.latLngToLayerPoint(L.latLng(fromLL)),p2=map.latLngToLayerPoint(L.latLng(toLL));
+  const deg=Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI+90;
+  const mid=[fromLL[0]+(toLL[0]-fromLL[0])*.82,fromLL[1]+(toLL[1]-fromLL[1])*.82];
+  L.marker(mid,{interactive:false,icon:L.divIcon({className:"",iconSize:[14,14],iconAnchor:[7,7],html:'<div class="arrow-head" style="--ac:'+color+';transform:rotate('+deg+'deg)"></div>'})}).addTo(group);
+  return ln;
+}
+
 function drawZonesAndSuggest(){
   grp.ringKcn.clearLayers();
   grp.ringPort.clearLayers();
@@ -398,15 +409,16 @@ function drawZonesAndSuggest(){
       L.circle(a[1],{radius:850,color:"#38bdf8",weight:2.2,dashArray:"4 3",fillColor:"#38bdf8",fillOpacity:.18}).bindPopup("<b>Vùng Cảng/ICD: "+a[0]+"</b>").addTo(grp.ringPort);
     });
   }
-  if(layers.suggest){
+  if(layers.suggest||layers.ringKcn||layers.ringPort){
     const showKcn=(focusIdx!==null&&assets[focusIdx][2]==="industry")?[kcns.find(k=>k.i===focusIdx)].filter(Boolean):kcns;
     const isPortFocus=focusIdx!==null&&assets[focusIdx][2]!=="industry";
     if(isPortFocus){
       const p=assets[focusIdx],pll=L.latLng(p[1]);
       const near=kcns.map(k=>({k,d:pll.distanceTo(L.latLng(k.a[1]))})).sort((x,y)=>x.d-y.d).slice(0,3);
+      L.circle(p[1],{radius:950,color:"#69edce",weight:2.5,fillColor:"#69edce",fillOpacity:.2}).addTo(grp.suggest);
       near.forEach(({k,d})=>{
-        const ln=L.polyline([k.a[1],p[1]],{color:"#ffd076",weight:2.6,dashArray:"6 4"}).addTo(grp.suggest);
-        ln.bindTooltip((d/1000).toFixed(1)+" km",{permanent:true,direction:"center",className:"map-lbl road"});
+        L.circle(k.a[1],{radius:1100,color:"#a3e635",weight:2.2,dashArray:"4 3",fillColor:"#a3e635",fillOpacity:.2}).addTo(grp.suggest);
+        addArrow(k.a[1],p[1],"#ffd076",(d/1000).toFixed(1)+" km",grp.suggest);
       });
     }else{
       showKcn.forEach(({a:k})=>{
@@ -419,9 +431,8 @@ function drawZonesAndSuggest(){
         }
         if(target){
           const d=L.latLng(k[1]).distanceTo(L.latLng(target.a[1]));
-          const ln=L.polyline([k[1],target.a[1]],{color:"#ffd076",weight:2.4,dashArray:"6 4",opacity:.95}).addTo(grp.suggest);
+          const ln=addArrow(k[1],target.a[1],"#ffd076",focusIdx!==null?(d/1000).toFixed(1)+" km":null,grp.suggest);
           ln.bindPopup("<b>Gợi ý đổ hàng:</b> "+k[0]+" → <b>"+target.a[0]+"</b><br>Khoảng cách: <b>"+(d/1000).toFixed(1)+" km</b>"+(hint?"<br><small>"+hint.why+"</small>":""));
-          ln.bindTooltip((d/1000).toFixed(1)+" km",{permanent:focusIdx!==null,direction:"center",className:"map-lbl road"});
         }
       });
     }
@@ -429,9 +440,10 @@ function drawZonesAndSuggest(){
 }
 
 function syncVisibility(){
-  ["rivers","ring","exp","ql","bound","port","depot","industry","planned","ringKcn","ringPort","suggest"].forEach(k=>{
+  ["rivers","ring","exp","ql","bound","port","depot","industry","planned","ringKcn","ringPort"].forEach(k=>{
     if(layers[k])map.addLayer(grp[k]);else map.removeLayer(grp[k]);
   });
+  if(layers.suggest||layers.ringKcn||layers.ringPort)map.addLayer(grp.suggest);else map.removeLayer(grp.suggest);
   if(flowOn)map.addLayer(grp.flow);else map.removeLayer(grp.flow);
   document.querySelectorAll("[data-q]").forEach(b=>{
     const k=b.dataset.q;
@@ -444,7 +456,7 @@ function swap(m){
   mode=m;
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
   if(m==="local"){map.flyTo([10.484,107.012],14,{duration:.7});if(tab==="regional")setTab("plan");}
-  else{map.flyTo([10.84,106.81],10,{duration:.7});if(tab==="plan")setTab("regional");}
+  else{map.flyTo([10.92,106.69],11,{duration:.7});if(tab==="plan")setTab("regional");}
 }
 function setTab(t){tab=t;document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));render()}
 function chooseZone(i){const [name,area,ll,desc]=zones[i];detail='<div class="detail"><strong>PK0'+(i+1)+' · '+name+'</strong><p>'+area+' ha · '+desc+'</p>'+link(i===1?1:i===2?2:0)+'</div>';if(ll){swap("local");map.flyTo(ll,14,{duration:.7})}setTab("plan")}
@@ -462,7 +474,9 @@ function chooseAsset(i,focus){
     const kcns=assets.filter(a=>a[2]==="industry"&&a[5]==="region").map(k=>({n:k[0],d:L.latLng(ll).distanceTo(L.latLng(k[1]))})).sort((a,b)=>a.d-b.d).slice(0,3);
     extra='<p style="color:#a3e635;margin-top:4px"><b>KCN gần nhất:</b> '+kcns.map(x=>x.n+' ('+(x.d/1000).toFixed(1)+' km)').join(', ')+'</p>';
   }
-  if(layers.suggest)drawZonesAndSuggest();
+  layers.suggest=true;
+  drawZonesAndSuggest();
+  syncVisibility();
   detail='<div class="detail"><strong>'+name+tag+'</strong><p>'+desc+'</p>'+extra+'<p><a target="_blank" rel="noopener" href="'+gmapsUrl(ll)+'">Mở vị trí trên Google Maps ↗</a> · '+link(src)+'</p></div>';
   if(focus)map.flyTo(ll,13,{duration:.7});
   render();
