@@ -70,6 +70,11 @@ i.dashline{display:inline-block;width:18px;height:0;border-top:3px dashed var(--
 .source{padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
 label{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;cursor:pointer}
 input[type=checkbox]{accent-color:#69edce}
+.notes-form{display:flex;flex-direction:column;gap:10px}
+.notes-form label{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0;font-size:12px;color:var(--mint);font-weight:600;cursor:default}
+.notes-form input,.notes-form textarea{width:100%;background:#101f2d;border:1px solid #30485b;border-radius:7px;color:var(--text);padding:8px 10px;font-size:13px;line-height:1.45;resize:vertical}
+.notes-form input:focus,.notes-form textarea:focus{outline:none;border-color:var(--mint)}
+.notes-actions{display:flex;gap:8px;margin-top:4px}
 [hidden]{display:none!important}
 .leaflet-container{font:12px system-ui,Segoe UI,sans-serif}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0c1a28;color:#eaf5fb;border:1px solid #345067}
@@ -166,6 +171,7 @@ body.present .side{display:none}
   <aside class="side">
     <div class="tabs">
       <button data-tab="regional" aria-pressed="true">Kết nối vùng</button>
+      <button data-tab="notes" aria-pressed="false">Ghi chú</button>
       <button data-tab="issues" aria-pressed="false">Vướng mắc</button>
       <button data-tab="it" aria-pressed="false">Hệ thống CNTT</button>
       <button data-tab="plan" aria-pressed="false">Phân khu</button>
@@ -210,26 +216,38 @@ const assets=[
   ["TCTT",[10.50950,107.01106],"port","Bến container nước sâu hiện hữu tại Cái Mép.",7],
   ["Gemalink",[10.49780,107.00205],"port","Bến container nước sâu lớn nhất cụm Cái Mép.",2],
   ["Cảng cạn Cái Mép",[10.5260,107.0390],"depot","Cảng cạn tại KCN Cái Mép.",4],
-  ["Cảng Cát Lái",[10.76680,106.79548],"port","1295B Nguyễn Thị Định, TP. Thủ Đức. Cảng container lớn nhất TP.HCM trên sông Đồng Nai, đang quá tải cửa ngõ đường bộ.",7,"region"],
-  ["Cảng Hiệp Phước",[10.62991,106.75814],"port","Xã Hiệp Phước, Nhà Bè, bên sông Soài Rạp (Tân Cảng Hiệp Phước & SPCT).",7,"region"],
-  ["Cảng Phước An",[10.6600,107.0120],"port","Huyện Nhơn Trạch, bên sông Thị Vải kết nối KCN Nhơn Trạch & VĐ3.",3,"region"],
-  ["Cảng Bình Dương (Gemadept)",[10.8992,106.8381],"port","Phường Bình Thắng, Dĩ An (chân cầu Đồng Nai trên QL1A).",0,"region"],
-  ["Cảng SOWATCO Long Bình",[10.8918325,106.8359453],"port","1352/36 Nguyễn Xiển, P. Long Bình, TP. Thủ Đức (bờ phải sông Đồng Nai, kết nối trực tiếp Vành đai 3).",0,"region"],
-  ["Cảng Đồng Nai (Long Bình Tân)",[10.9003,106.8414],"port","Phường Long Bình Tân, Biên Hòa, bên sông Đồng Nai.",3,"region"],
-  ["Cảng Thạnh Phước",[10.98725,106.76489],"port","207 ĐT747A, Tân Uyên, bên sông Đồng Nai, tiếp nhận hàng từ VSIP II & Tân Uyên.",0,"region"],
-  ["ICD Tân Cảng Long Bình",[10.9333,106.8833],"depot","Số 10 Phan Đăng Lưu, Long Bình, Biên Hòa (~230 ha), gom hàng KCN Biên Hòa, Amata.",0,"region"],
-  ["ICD Tân Cảng Sóng Thần",[10.9167,106.7333],"depot","7/20 ĐT743, Bình Hòa, Thuận An, Bình Dương. Cảng cạn phục vụ KCN Sóng Thần & VSIP I.",0,"region"],
-  ["Cảng An Sơn · dự kiến",[10.93578,106.64998],"planned","KHOANH VÙNG DỰ KIẾN: Ấp An Phú, P. An Sơn, Thuận An (ven sông Sài Gòn). Kết nối ĐT744 & VĐ3, gom hàng VSIP I, Việt Hương.",0,"region"],
-  ["Cảng An Điền · dự kiến",[11.12150,106.52625],"planned","KHOANH VÙNG DỰ KIẾN: P. An Điền / An Tây, Bến Cát (ven sông Sài Gòn / Thị Tính). Kết nối VĐ4 & ĐT744, gom hàng KCN Mỹ Phước, Rạch Bắp.",0,"region"],
-  ["Cảng An Hữu · dự kiến",[11.00982,106.61906],"planned","KHOANH VÙNG DỰ KIẾN: Điểm cảng thủy nội địa dự kiến trên hành lang sông Sài Gòn, chia tải gom hàng KCN giữa 2 sông.",0,"region"],
-  ["Cảng Cần Giờ · dự kiến",[10.3930,106.9860],"planned","Dự án cảng trung chuyển quốc tế Cần Giờ tại cù lao Phú Lợi.",2,"region"],
-  ["KCN Mỹ Phước 1-2-3",[11.09725,106.64569],"industry","Cụm KCN phía Bắc Bến Cát; dự kiến tập kết hàng về Cảng An Điền qua ĐT744 & VĐ4.",8,"region"],
-  ["KCN VSIP II / Tân Uyên",[11.08089,106.67588],"industry","Cụm KCN giữa 2 sông; tập kết qua VĐ4 / ĐT747 về Cảng Thạnh Phước & An Hữu.",8,"region"],
-  ["KCN VSIP I / Việt Hương",[10.93797,106.74222],"industry","Thuận An, giữa sông Sài Gòn & QL13; chuyển hướng về Cảng An Sơn giảm tải QL13.",8,"region"],
+  ["Cảng Cát Lái",[10.76680,106.79548],"port","1295B Nguyễn Thị Định, TP. Thủ Đức (trên bờ sông Đồng Nai).",7,"region"],
+  ["Cảng Hiệp Phước",[10.63850,106.76250],"port","Xã Hiệp Phước, Nhà Bè, trên bờ sông Soài Rạp (Tân Cảng Hiệp Phước & SPCT).",7,"region"],
+  ["Cảng Phước An",[10.66000,107.01200],"port","Huyện Nhơn Trạch, trên bờ sông Thị Vải kết nối KCN Nhơn Trạch & VĐ3.",3,"region"],
+  ["Cảng Bình Dương (Gemadept)",[10.89920,106.83810],"port","Phường Bình Thắng, Dĩ An (chân cầu Đồng Nai trên QL1A).",0,"region"],
+  ["Cảng SOWATCO Long Bình",[10.89183,106.83595],"port","1352/36 Nguyễn Xiển, P. Long Bình, TP. Thủ Đức (trên bờ phải sông Đồng Nai, sát VĐ3).",0,"region"],
+  ["Cảng Đồng Nai (Long Bình Tân)",[10.90030,106.84140],"port","Phường Long Bình Tân, Biên Hòa, trên bờ sông Đồng Nai.",3,"region"],
+  ["Cảng Thạnh Phước",[11.01110,106.77440],"port","207 ĐT747A, Tân Uyên, trên bờ sông Đồng Nai, tiếp nhận hàng từ VSIP II & Tân Uyên.",0,"region"],
+  ["ICD Tân Cảng Long Bình",[10.93330,106.88330],"depot","Số 10 Phan Đăng Lưu, Long Bình, Biên Hòa (~230 ha), gom hàng KCN Biên Hòa, Amata.",0,"region"],
+  ["ICD Tân Cảng Sóng Thần",[10.91670,106.73330],"depot","7/20 ĐT743, Bình Hòa, Thuận An, Bình Dương. Cảng cạn phục vụ KCN Sóng Thần & VSIP I.",0,"region"],
+  ["Cảng An Sơn · dự kiến",[10.92280,106.67050],"planned","KHOANH VÙNG DỰ KIẾN: Bãi container bờ Bắc khúc cua sông Sài Gòn, P. An Sơn, Thuận An. Kết nối ĐT744 & VĐ3.",0,"region"],
+  ["Cảng An Điền · dự kiến",[11.12350,106.52950],"planned","KHOANH VÙNG DỰ KIẾN: Bờ Đông sông Sài Gòn, P. An Điền / An Tây, Bến Cát. Kết nối VĐ4, gom hàng KCN Rạch Bắp, Mỹ Phước.",0,"region"],
+  ["Cảng An Hữu · dự kiến",[11.01150,106.62250],"planned","KHOANH VÙNG DỰ KIẾN: Điểm cảng thủy nội địa dự kiến trên bờ sông Sài Gòn, chia tải gom hàng KCN giữa 2 sông.",0,"region"],
+  ["Cảng Cần Giờ · dự kiến",[10.39300,106.98600],"planned","Dự án cảng trung chuyển quốc tế Cần Giờ tại cù lao Phú Lợi.",2,"region"],
+  ["KCN Tân Bình",[10.81457,106.61425],"industry","KCN nội đô phía Tây Bắc TP.HCM (Q. Tân Phú / Bình Tân).",0,"region"],
+  ["KCN Vĩnh Lộc",[10.82389,106.59060],"industry","Huyện Bình Chánh / Bình Tân, gần QL1A & VĐ2.",0,"region"],
+  ["KCN Tân Tạo",[10.74200,106.59091],"industry","Quận Bình Tân, cửa ngõ Tây TP.HCM gần QL1A & VĐ2.",0,"region"],
+  ["KCN Lê Minh Xuân",[10.74264,106.54366],"industry","Huyện Bình Chánh, kết nối VĐ3 & cao tốc Bến Lức – Long Thành.",0,"region"],
+  ["KCN Đông Nam Củ Chi",[10.96519,106.62384],"industry","Huyện Củ Chi, sát bờ Tây sông Sài Gòn, rất gần Cảng An Sơn.",0,"region"],
+  ["KCN Tân Phú Trung",[10.92461,106.53753],"industry","Huyện Củ Chi trên trục QL22, kết nối VĐ3 sang Cảng An Sơn.",0,"region"],
+  ["KCN Tây Bắc Củ Chi",[10.98492,106.48657],"industry","Phía Tây Bắc TP.HCM (Củ Chi), kết nối VĐ4 về An Điền & An Hữu.",0,"region"],
+  ["KCX Tân Thuận",[10.75919,106.74147],"industry","Quận 7, TP.HCM, ven sông Sài Gòn, gần Cảng Cát Lái & Hiệp Phước.",0,"region"],
+  ["Khu Công nghệ cao (SHTP)",[10.83801,106.80849],"industry","TP. Thủ Đức, sát Xa lộ Hà Nội & VĐ2/VĐ3, gần SOWATCO Long Bình.",0,"region"],
+  ["KCN Cát Lái II",[10.76049,106.77007],"industry","TP. Thủ Đức, liền kề Cảng Cát Lái.",0,"region"],
+  ["KCN Hiệp Phước",[10.62991,106.75814],"industry","Huyện Nhà Bè, liền kề cụm Cảng Hiệp Phước trên sông Soài Rạp.",0,"region"],
+  ["KCX Linh Trung / Thủ Đức",[10.86782,106.77656],"industry","Cửa ngõ Đông Bắc TP.HCM gần VĐ2 & QL1A, kết nối SOWATCO Long Bình.",0,"region"],
+  ["KCN Mỹ Phước 1-2-3",[11.09725,106.64569],"industry","Cụm KCN phía Bắc Bến Cát; tập kết hàng về Cảng An Điền / An Hữu.",8,"region"],
+  ["KCN Rạch Bắp",[11.13761,106.53590],"industry","Bến Cát, liền kề Cảng An Điền ven sông Sài Gòn.",0,"region"],
+  ["KCN VSIP II / Tân Uyên",[11.08089,106.67588],"industry","Cụm KCN giữa 2 sông; tập kết qua VĐ4 / ĐT747 về Thạnh Phước & An Hữu.",8,"region"],
+  ["KCN Nam Tân Uyên",[11.05897,106.75423],"industry","TP. Tân Uyên, gần Cảng Thạnh Phước bên sông Đồng Nai.",0,"region"],
+  ["KCN VSIP I / Việt Hương",[10.93797,106.74222],"industry","Thuận An, giữa sông Sài Gòn & QL13; chuyển hướng về Cảng An Sơn.",8,"region"],
   ["KCN Sóng Thần 1-2-3",[10.89035,106.75034],"industry","Dĩ An, giáp TP.HCM, kết nối VĐ2, VĐ3 & ICD Sóng Thần.",8,"region"],
   ["KCN Biên Hòa / Amata",[10.94516,106.89394],"industry","Bờ Đông sông Đồng Nai, tập kết qua ICD Long Bình & Cảng Đồng Nai.",3,"region"],
-  ["KCX Linh Trung / Thủ Đức",[10.86782,106.77656],"industry","Cửa ngõ Đông Bắc TP.HCM gần VĐ2 & QL1A, kết nối Cảng SOWATCO Long Bình.",0,"region"],
-  ["KCN Tây Bắc Củ Chi",[10.98492,106.48657],"industry","Phía Tây sông Sài Gòn, kết nối VĐ3/VĐ4 về An Sơn & An Điền.",0,"region"],
   ["KCN Long Thành",[10.81389,106.92037],"industry","Gắn với sân bay & cao tốc Long Thành, kết nối VĐ4 xuống Cái Mép.",8,"region"],
   ["KCN Nhơn Trạch",[10.71916,106.92288],"industry","Vùng nguồn hàng Nhơn Trạch, đi thẳng Cảng Phước An & VĐ3.",8,"region"],
   ["KCN Phú Mỹ",[10.58336,107.03825],"industry","Công nghiệp nặng & hóa dầu sát cụm cảng Cái Mép.",3,"region"]
@@ -373,13 +391,25 @@ function drawAll(){
 }
 
 const kcnHints={
-  "KCN Mỹ Phước 1-2-3":{port:"Cảng An Điền · dự kiến",why:"Cùng phía Bến Cát, đi ĐT744 / VĐ4 (~3.8 km), tránh ùn tắc QL13"},
+  "KCN Tân Bình":{port:"Cảng An Sơn · dự kiến",why:"Đi trục Trường Chinh / VĐ2 / Sông Sài Gòn tránh nội đô"},
+  "KCN Vĩnh Lộc":{port:"Cảng Hiệp Phước",why:"Qua VĐ2 / QL1A / Nguyễn Văn Linh ra sông Soài Rạp"},
+  "KCN Tân Tạo":{port:"Cảng Hiệp Phước",why:"Kết nối trực tiếp trục Võ Văn Kiệt – Nguyễn Văn Linh – Hiệp Phước"},
+  "KCN Lê Minh Xuân":{port:"Cảng Hiệp Phước",why:"Qua cao tốc Bến Lức – Long Thành về Hiệp Phước"},
+  "KCN Đông Nam Củ Chi":{port:"Cảng An Sơn · dự kiến",why:"Ngay sát bờ đối diện Cảng An Sơn qua cầu sông Sài Gòn"},
+  "KCN Tân Phú Trung":{port:"Cảng An Sơn · dự kiến",why:"Qua VĐ3 / TL8 sang Cảng An Sơn nhanh chóng"},
+  "KCN Tây Bắc Củ Chi":{port:"Cảng An Hữu · dự kiến",why:"Qua TL8 / VĐ4 sang cảng TND sông Sài Gòn"},
+  "KCX Tân Thuận":{port:"Cảng Cát Lái",why:"Qua cầu Phú Mỹ sang Cát Lái hoặc xuôi sông về Hiệp Phước"},
+  "Khu Công nghệ cao (SHTP)":{port:"Cảng SOWATCO Long Bình",why:"Ngay liền kề phường Long Bình & VĐ3"},
+  "KCN Cát Lái II":{port:"Cảng Cát Lái",why:"Liền kề cổng Cảng Cát Lái"},
+  "KCN Hiệp Phước":{port:"Cảng Hiệp Phước",why:"Liền kề cụm Cảng Hiệp Phước trên sông Soài Rạp"},
+  "KCX Linh Trung / Thủ Đức":{port:"Cảng SOWATCO Long Bình",why:"Kết nối qua QL1A / Nguyễn Xiển / VĐ3 ra sông Đồng Nai"},
+  "KCN Mỹ Phước 1-2-3":{port:"Cảng An Điền · dự kiến",why:"Cùng phía Bến Cát, đi ĐT744 / VĐ4, tránh ùn tắc QL13"},
+  "KCN Rạch Bắp":{port:"Cảng An Điền · dự kiến",why:"Liền kề Cảng An Điền ngay bờ sông Sài Gòn"},
   "KCN VSIP II / Tân Uyên":{port:"Cảng Thạnh Phước",why:"Kết nối ĐT747A / VĐ4 ra sông Đồng Nai thuận tiện"},
+  "KCN Nam Tân Uyên":{port:"Cảng Thạnh Phước",why:"Ngay sát Cảng Thạnh Phước bên sông Đồng Nai"},
   "KCN VSIP I / Việt Hương":{port:"Cảng An Sơn · dự kiến",why:"Sát bờ sông Sài Gòn (Thuận An), giảm tải QL13"},
   "KCN Sóng Thần 1-2-3":{port:"ICD Tân Cảng Sóng Thần",why:"Liền kề ĐT743, trung chuyển nhanh sang SOWATCO Long Bình"},
   "KCN Biên Hòa / Amata":{port:"ICD Tân Cảng Long Bình",why:"Ngay sát tổng kho Long Bình & Cảng Đồng Nai"},
-  "KCX Linh Trung / Thủ Đức":{port:"Cảng SOWATCO Long Bình",why:"Kết nối qua QL1A / Nguyễn Xiển / VĐ3 ra sông Đồng Nai"},
-  "KCN Tây Bắc Củ Chi":{port:"Cảng An Sơn · dự kiến",why:"Qua VĐ3 / ĐT744 sang cảng TND sông Sài Gòn"},
   "KCN Long Thành":{port:"Cảng Phước An",why:"Đi trục Cao tốc / QL51 / VĐ3 xuống cảng nước sâu"},
   "KCN Nhơn Trạch":{port:"Cảng Phước An",why:"Cùng khu vực Nhơn Trạch bên sông Thị Vải"},
   "KCN Phú Mỹ":{port:"Cảng cạn Cái Mép",why:"Ngay sát cụm cảng nước sâu Cái Mép – Thị Vải"}
@@ -497,6 +527,25 @@ function render(){
     '<h3>Cảng &amp; ICD hiện hữu (Tọa độ thực tế)</h3>'+ports.map(([a,i])=>row(a[0],a[2]==="port"?"Cảng":"ICD",'HH','data-asset',i)).join("")+
     '<h3>Khu công nghiệp giữa 2 sông</h3>'+inds.map(([a,i])=>row(a[0],'KCN','CN','data-asset',i)).join("")+
     '<h3>Vành đai, Cao tốc &amp; Tuyến nhánh</h3>'+roads.map((r,i)=>row(r.name,r.id,r.kind==="ring"?"VĐ":r.kind==="exp"?"CT":"QL",'data-road',i)).join("");
+  }
+  if(tab==="notes"){
+    let saved={};try{saved=JSON.parse(localStorage.getItem("gis_cmh_notes")||"{}")}catch{}
+    const val=k=>(saved[k]||"").replace(/"/g,"&quot;");
+    const txt=k=>(saved[k]||"").replace(/</g,"&lt;");
+    pane.innerHTML='<h2>Ghi chú Thuyết trình</h2><p>Bảng nhập liệu tự động lưu trên trình duyệt của bạn.</p>'+
+    '<div class="notes-form" id="notesForm">'+
+    '<label>Tiêu đề / Nội dung buổi trình bày<input data-nk="title" type="text" value="'+val("title")+'" placeholder="Nhập tiêu đề thuyết trình..."></label>'+
+    '<label>1. Ghi chú Hiện trạng &amp; Luồng hàng<textarea data-nk="now" rows="3" placeholder="Nhập ghi chú hiện trạng..."></textarea></label>'+
+    '<label>2. Vướng mắc cần Giám đốc / Đại biểu xem xét<textarea data-nk="issue" rows="3" placeholder="Nhập các vướng mắc..."></textarea></label>'+
+    '<label>3. Đề xuất Quy hoạch cảng &amp; Kết nối KCN<textarea data-nk="plan" rows="3" placeholder="Nhập đề xuất quy hoạch..."></textarea></label>'+
+    '<label>4. Ghi chú Hệ thống CNTT / Triển khai<textarea data-nk="it" rows="3" placeholder="Nhập nội dung CNTT..."></textarea></label>'+
+    '<div class="notes-actions"><button type="button" id="copyNotes">Sao chép nội dung</button><button type="button" id="clearNotes">Xóa trắng</button></div>'+
+    '</div>';
+    ["now","issue","plan","it"].forEach(k=>{const el=pane.querySelector('[data-nk="'+k+'"]');if(el)el.value=saved[k]||""});
+    const saveAll=()=>{const obj={};pane.querySelectorAll("[data-nk]").forEach(el=>obj[el.dataset.nk]=el.value);localStorage.setItem("gis_cmh_notes",JSON.stringify(obj))};
+    pane.querySelector("#notesForm").oninput=saveAll;
+    pane.querySelector("#clearNotes").onclick=()=>{localStorage.removeItem("gis_cmh_notes");setTab("notes")};
+    pane.querySelector("#copyNotes").onclick=()=>{const obj={};pane.querySelectorAll("[data-nk]").forEach(el=>obj[el.dataset.nk]=el.value);const out=["TIÊU ĐỀ: "+obj.title,"1. HIỆN TRẠNG:\n"+obj.now,"2. VƯỚNG MẮC:\n"+obj.issue,"3. ĐỀ XUẤT:\n"+obj.plan,"4. HỆ THỐNG CNTT:\n"+obj.it].join("\n\n");navigator.clipboard?.writeText(out);$("#copyNotes").textContent="Đã sao chép ✓";setTimeout(()=>$("#copyNotes").textContent="Sao chép nội dung",1500)};
   }
   if(tab==="issues"){
     pane.innerHTML='<h2>Vướng mắc &amp; Đề xuất điều chỉnh</h2>'+
