@@ -210,6 +210,7 @@ const assets=[
   ["Cảng Hiệp Phước",[10.6403,106.7642],"port","Xã Hiệp Phước, Nhà Bè, bên sông Soài Rạp (Tân Cảng Hiệp Phước & SPCT).",7,"region"],
   ["Cảng Phước An",[10.6600,107.0120],"port","Huyện Nhơn Trạch, bên sông Thị Vải kết nối KCN Nhơn Trạch & VĐ3.",3,"region"],
   ["Cảng Bình Dương (Gemadept)",[10.8992,106.8381],"port","Phường Bình Thắng, Dĩ An (chân cầu Đồng Nai trên QL1A).",0,"region"],
+  ["Cảng SOWATCO Long Bình",[10.8918325,106.8359453],"port","1352/36 Nguyễn Xiển, P. Long Bình, TP. Thủ Đức (bờ phải sông Đồng Nai, kết nối trực tiếp Vành đai 3).",0,"region"],
   ["Cảng Đồng Nai (Long Bình Tân)",[10.9003,106.8414],"port","Phường Long Bình Tân, Biên Hòa, bên sông Đồng Nai.",3,"region"],
   ["Cảng Thạnh Phước",[11.0111,106.7744],"port","207 ĐT747A, Tân Uyên, bên sông Đồng Nai, tiếp nhận hàng từ VSIP II & Tân Uyên.",0,"region"],
   ["ICD Phước Long / Trường Thọ",[10.8183,106.7597],"depot","Km7 Võ Nguyên Giáp, Trường Thọ, TP. Thủ Đức. Cụm ICD trung chuyển sà lan lớn về Cái Mép.",0,"region"],
@@ -357,7 +358,8 @@ function drawAll(){
     m.on("click",()=>chooseAsset(i,false));
     if(layers.labels){
       const lblCls=type==="planned"?" plan":type==="industry"?" kcn":"";
-      m.bindTooltip(name,{permanent:true,direction:ll[1]>10.95&&ll[0]<106.7?"left":"right",offset:[8,0],className:"map-lbl"+lblCls});
+      const dir=name.includes("SOWATCO")||name.includes("Bình Dương")||(ll[1]>10.95&&ll[0]<106.7)?"left":"right";
+      m.bindTooltip(name,{permanent:true,direction:dir,offset:[dir==="left"?-8:8,0],className:"map-lbl"+lblCls});
     }
   });
 }
