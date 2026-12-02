@@ -530,22 +530,16 @@ function render(){
   }
   if(tab==="notes"){
     let saved={};try{saved=JSON.parse(localStorage.getItem("gis_cmh_notes")||"{}")}catch{}
-    const val=k=>(saved[k]||"").replace(/"/g,"&quot;");
-    const txt=k=>(saved[k]||"").replace(/</g,"&lt;");
-    pane.innerHTML='<h2>Ghi chú Thuyết trình</h2><p>Bảng nhập liệu tự động lưu trên trình duyệt của bạn.</p>'+
-    '<div class="notes-form" id="notesForm">'+
-    '<label>Tiêu đề / Nội dung buổi trình bày<input data-nk="title" type="text" value="'+val("title")+'" placeholder="Nhập tiêu đề thuyết trình..."></label>'+
-    '<label>1. Ghi chú Hiện trạng &amp; Luồng hàng<textarea data-nk="now" rows="3" placeholder="Nhập ghi chú hiện trạng..."></textarea></label>'+
-    '<label>2. Vướng mắc cần Giám đốc / Đại biểu xem xét<textarea data-nk="issue" rows="3" placeholder="Nhập các vướng mắc..."></textarea></label>'+
-    '<label>3. Đề xuất Quy hoạch cảng &amp; Kết nối KCN<textarea data-nk="plan" rows="3" placeholder="Nhập đề xuất quy hoạch..."></textarea></label>'+
-    '<label>4. Ghi chú Hệ thống CNTT / Triển khai<textarea data-nk="it" rows="3" placeholder="Nhập nội dung CNTT..."></textarea></label>'+
-    '<div class="notes-actions"><button type="button" id="copyNotes">Sao chép nội dung</button><button type="button" id="clearNotes">Xóa trắng</button></div>'+
+    pane.innerHTML='<div class="notes-form" id="notesForm" style="height:100%">'+
+    '<textarea data-nk="top" rows="10" style="min-height:210px" placeholder=""></textarea>'+
+    '<textarea data-nk="bottom" rows="10" style="min-height:210px" placeholder=""></textarea>'+
+    '<div class="notes-actions"><button type="button" id="copyNotes">Sao chép</button><button type="button" id="clearNotes">Xóa trắng</button></div>'+
     '</div>';
-    ["now","issue","plan","it"].forEach(k=>{const el=pane.querySelector('[data-nk="'+k+'"]');if(el)el.value=saved[k]||""});
+    ["top","bottom"].forEach(k=>{const el=pane.querySelector('[data-nk="'+k+'"]');if(el)el.value=saved[k]||""});
     const saveAll=()=>{const obj={};pane.querySelectorAll("[data-nk]").forEach(el=>obj[el.dataset.nk]=el.value);localStorage.setItem("gis_cmh_notes",JSON.stringify(obj))};
     pane.querySelector("#notesForm").oninput=saveAll;
     pane.querySelector("#clearNotes").onclick=()=>{localStorage.removeItem("gis_cmh_notes");setTab("notes")};
-    pane.querySelector("#copyNotes").onclick=()=>{const obj={};pane.querySelectorAll("[data-nk]").forEach(el=>obj[el.dataset.nk]=el.value);const out=["TIÊU ĐỀ: "+obj.title,"1. HIỆN TRẠNG:\n"+obj.now,"2. VƯỚNG MẮC:\n"+obj.issue,"3. ĐỀ XUẤT:\n"+obj.plan,"4. HỆ THỐNG CNTT:\n"+obj.it].join("\n\n");navigator.clipboard?.writeText(out);$("#copyNotes").textContent="Đã sao chép ✓";setTimeout(()=>$("#copyNotes").textContent="Sao chép nội dung",1500)};
+    pane.querySelector("#copyNotes").onclick=()=>{const obj={};pane.querySelectorAll("[data-nk]").forEach(el=>obj[el.dataset.nk]=el.value);navigator.clipboard?.writeText([obj.top,obj.bottom].filter(Boolean).join("\n\n"));$("#copyNotes").textContent="Đã sao chép ✓";setTimeout(()=>$("#copyNotes").textContent="Sao chép",1500)};
   }
   if(tab==="issues"){
     pane.innerHTML='<h2>Vướng mắc &amp; Đề xuất điều chỉnh</h2>'+
