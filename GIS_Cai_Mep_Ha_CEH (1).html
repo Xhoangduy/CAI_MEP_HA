@@ -36,9 +36,15 @@ h1{font-size:clamp(19px,2.2vw,30px);line-height:1.15;margin-top:2px;letter-spaci
 .layerbar{margin-top:6px;padding-top:6px;border-top:1px solid #223648}
 .layerbar button,.controls2 button{padding:4px 8px;font-size:11px;border-radius:5px}
 .scenario p{margin-top:6px;font-size:12px;color:#c1d8e3;line-height:1.4}
-.legend{position:absolute;left:12px;bottom:22px;z-index:800;display:flex;gap:10px;flex-wrap:wrap;padding:7px 11px;background:#0a1725eb;border:1px solid #345067;border-radius:8px;color:#d1e2eb;font-size:11px;max-width:calc(100% - 24px)}
-i.dot{display:inline-block;width:8px;height:8px;vertical-align:1px;margin-right:5px;border-radius:50%;background:var(--c)}
-i.line{display:inline-block;width:14px;height:0;vertical-align:3px;margin-right:5px;border-top:2.5px solid var(--c)}
+.legend{position:absolute;left:12px;bottom:18px;z-index:800;padding:10px 13px;background:#091522f2;border:1px solid #345067;border-radius:9px;color:#e2eff6;font-size:11.5px;max-width:440px;backdrop-filter:blur(6px);box-shadow:0 8px 24px #00000066}
+.legend-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--mint);margin-bottom:6px;font-size:12px;letter-spacing:.03em}
+.legend-head button{padding:2px 7px;font-size:10px;border-radius:4px}
+.legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+.legend-item{display:flex;align-items:center;gap:6px;white-space:nowrap}
+i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);border:1.5px solid #08131e;flex-shrink:0}
+i.ringdot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px dashed var(--c);background:#ff7eb633;flex-shrink:0}
+i.line{display:inline-block;width:18px;height:0;border-top:3px solid var(--c);flex-shrink:0}
+i.dashline{display:inline-block;width:18px;height:0;border-top:3px dashed var(--c);flex-shrink:0}
 .side{border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
 .tabs{display:flex;padding:10px 12px;gap:5px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2;flex-wrap:wrap}
 .tabs button{flex:1 1 auto;padding:7px 6px;font-size:12px;white-space:nowrap}
@@ -68,10 +74,14 @@ input[type=checkbox]{accent-color:#69edce}
 .leaflet-container{font:12px system-ui,Segoe UI,sans-serif}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0c1a28;color:#eaf5fb;border:1px solid #345067}
 .leaflet-popup-content{margin:10px 12px;line-height:1.45}
-.map-lbl{background:transparent!important;border:0!important;box-shadow:none!important;color:#eaf5fb;font-weight:700;font-size:11px;text-shadow:0 1px 3px #000,0 0 6px #000,1px 0 3px #000,-1px 0 3px #000;white-space:nowrap;padding:0!important}
-.map-lbl.river{color:#7dd3fc;font-size:11px;letter-spacing:.04em}
-.map-lbl.plan{color:#ff94c2}
-.map-lbl.road{color:#ffd076;font-size:10px}
+.map-lbl{background:rgba(7,16,27,.86)!important;border:1px solid rgba(105,237,206,.4)!important;border-radius:4px!important;box-shadow:0 2px 6px rgba(0,0,0,.65)!important;color:#f1f8fc!important;font-weight:700!important;font-size:12px!important;white-space:nowrap;padding:2px 6px!important}
+.map-lbl.river{background:rgba(7,24,42,.88)!important;border-color:rgba(56,189,248,.6)!important;color:#7dd3fc!important;font-size:12px!important;letter-spacing:.03em}
+.map-lbl.plan{background:rgba(38,12,28,.9)!important;border-color:rgba(255,126,182,.75)!important;color:#ff94c2!important;font-size:12.5px!important}
+.map-lbl.kcn{border-color:rgba(181,230,156,.5)!important;color:#c9f2b3!important}
+.map-lbl.road{background:rgba(12,22,34,.9)!important;border-color:rgba(255,208,118,.55)!important;color:#ffd076!important;font-size:11.5px!important}
+.map-lbl.vd2{border-color:#ff8f6b!important;color:#ff9f80!important}
+.map-lbl.vd3{border-color:#ff4d6d!important;color:#ff758f!important;font-size:12.5px!important}
+.map-lbl.vd4{border-color:#c77dff!important;color:#d8a3ff!important}
 body.present header{height:58px}
 body.present .metrics{display:none}
 body.present .main{height:calc(100dvh - 58px);grid-template-columns:1fr}
@@ -104,7 +114,7 @@ body.present .side{display:none}
       <div class="toolbar">
         <button data-mode="region" aria-pressed="true">Kết nối vùng</button>
         <button data-mode="local" aria-pressed="false">Cái Mép Hạ</button>
-        <button id="baseBtn" aria-pressed="true">Nền: Google Vệ tinh</button>
+        <button id="baseBtn" aria-pressed="true">Nền: Vệ tinh sạch</button>
         <button id="flowBtn" aria-pressed="true">Luồng hàng</button>
         <form class="searchbox" id="searchForm">
           <input id="searchInput" type="text" placeholder="Tìm địa điểm hoặc dán lat, lng...">
@@ -130,13 +140,23 @@ body.present .side{display:none}
         <p id="routeNote"></p>
       </div>
     </div>
-    <div class="legend">
-      <span><i class="dot" style="--c:#69edce"></i>Cảng hiện hữu / ICD</span>
-      <span><i class="dot" style="--c:#ff7eb6"></i>Cảng dự kiến (khoanh vùng)</span>
-      <span><i class="dot" style="--c:#b5e69c"></i>KCN / CCN</span>
-      <span><i class="line" style="--c:#38bdf8"></i>Sông SG / ĐN / Thị Vải</span>
-      <span><i class="line" style="--c:#ff4d6d"></i>VĐ 2/3/4</span>
-      <span><i class="line" style="--c:#ffd076"></i>Cao tốc</span>
+    <div class="legend" id="legendBox">
+      <div class="legend-head">
+        <span>CHÚ THÍCH BẢN ĐỒ KẾT NỐI VÙNG</span>
+        <button id="toggleLegend">Thu gọn</button>
+      </div>
+      <div class="legend-grid" id="legendBody">
+        <div class="legend-item"><i class="dashline" style="--c:#ff8f6b"></i><b>Vành đai 2</b> (TP.HCM)</div>
+        <div class="legend-item"><i class="dot" style="--c:#69edce"></i><b>Cảng hiện hữu</b></div>
+        <div class="legend-item"><i class="line" style="--c:#ff4d6d"></i><b>Vành đai 3</b> (Liên kết vùng)</div>
+        <div class="legend-item"><i class="dot" style="--c:#b9abff"></i><b>Cảng cạn / ICD</b></div>
+        <div class="legend-item"><i class="dashline" style="--c:#c77dff"></i><b>Vành đai 4</b> (Bến Cát–Phú Mỹ)</div>
+        <div class="legend-item"><i class="ringdot" style="--c:#ff7eb6"></i><b>Cảng dự kiến</b> (An Sơn/Điền/Hữu)</div>
+        <div class="legend-item"><i class="line" style="--c:#ffd076"></i><b>Cao tốc</b> (LT–DG, BL–LT, BH–VT)</div>
+        <div class="legend-item"><i class="dot" style="--c:#b5e69c"></i><b>Khu công nghiệp (KCN)</b></div>
+        <div class="legend-item"><i class="line" style="--c:#38bdf8"></i><b>Sông SG · Đồng Nai · Thị Vải</b></div>
+        <div class="legend-item"><i class="dashline" style="--c:#69edce"></i><b>Luồng sà lan / tập kết</b></div>
+      </div>
     </div>
   </section>
   <aside class="side">
@@ -271,10 +291,11 @@ L.control.zoom({position:"bottomright"}).addTo(map);
 L.control.scale({metric:true,imperial:false,position:"bottomright"}).addTo(map);
 
 const baseLayers=[
-  {name:"Nền: Google Vệ tinh",layer:L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&hl=vi&x={x}&y={y}&z={z}",{subdomains:"0123",maxZoom:20,attribution:"Google Maps Satellite"})},
-  {name:"Nền: Google Bản đồ",layer:L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&hl=vi&x={x}&y={y}&z={z}",{subdomains:"0123",maxZoom:20,attribution:"Google Maps"})},
+  {name:"Nền: Vệ tinh sạch",layer:L.tileLayer("https://mt{s}.google.com/vt/lyrs=s&hl=vi&x={x}&y={y}&z={z}",{subdomains:"0123",maxZoom:20,attribution:"Google Satellite"})},
+  {name:"Nền: Bản đồ Tối (Sạch)",layer:L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:19,attribution:"CartoDB Dark"})},
   {name:"Nền: Esri Vệ tinh",layer:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri World Imagery"})},
-  {name:"Nền: Bản đồ Tối",layer:L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:19,attribution:"CartoDB Dark"})}
+  {name:"Nền: Google Vệ tinh + Tên",layer:L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&hl=vi&x={x}&y={y}&z={z}",{subdomains:"0123",maxZoom:20,attribution:"Google Maps Hybrid"})},
+  {name:"Nền: Google Bản đồ",layer:L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&hl=vi&x={x}&y={y}&z={z}",{subdomains:"0123",maxZoom:20,attribution:"Google Maps"})}
 ];
 baseLayers[0].layer.addTo(map);
 
@@ -309,9 +330,10 @@ function drawAll(){
   // Đường
   roads.forEach(r=>{
     const km=pathKm(r.pts);
-    const p=L.polyline(r.pts,{color:r.color,weight:r.kind==="ring"?3.5:2.5,dashArray:r.dash,opacity:.9}).addTo(grp[r.kind]);
+    const p=L.polyline(r.pts,{color:r.color,weight:r.kind==="ring"?4:2.8,dashArray:r.dash,opacity:.95}).addTo(grp[r.kind]);
     p.bindPopup("<b>"+r.id+" · "+r.name+"</b><br>Chiều dài đoạn tuyến: ~"+km+" km");
-    if(layers.labels)L.marker(r.labelAt,{interactive:false,opacity:0}).bindTooltip(r.id,{permanent:true,direction:"top",className:"map-lbl road"}).addTo(grp[r.kind]);
+    const rCls=r.id==="VĐ2"?" vd2":r.id==="VĐ3"?" vd3":r.id==="VĐ4"?" vd4":"";
+    if(layers.labels)L.marker(r.labelAt,{interactive:false,opacity:0}).bindTooltip(r.id,{permanent:true,direction:"top",className:"map-lbl road"+rCls}).addTo(grp[r.kind]);
   });
   // Ranh PK02
   bounds.forEach((p,i)=>{
@@ -330,11 +352,12 @@ function drawAll(){
     if(type==="planned"){
       L.circle(ll,{radius:1400,color:"#ff7eb6",weight:2,dashArray:"5 4",fillColor:"#ff7eb6",fillOpacity:.18}).addTo(grp.planned);
     }
-    const m=L.circleMarker(ll,{radius:type==="planned"?7:6,color:"#0a1621",weight:2,fillColor:colors[type],fillOpacity:1}).addTo(grp[type]);
+    const m=L.circleMarker(ll,{radius:type==="planned"?8.5:type==="industry"?6.5:7.5,color:"#08131e",weight:2,fillColor:colors[type],fillOpacity:1}).addTo(grp[type]);
     m.bindPopup("<b>"+name+"</b><br>"+desc+"<br><small>Tọa độ: "+ll[0].toFixed(5)+", "+ll[1].toFixed(5)+"</small><br><a target='_blank' rel='noopener' href='"+gmapsUrl(ll)+"'>Mở trên Google Maps ↗</a>");
     m.on("click",()=>chooseAsset(i,false));
     if(layers.labels){
-      m.bindTooltip(name,{permanent:true,direction:ll[1]>10.95&&ll[0]<106.7?"left":"right",offset:[6,0],className:"map-lbl"+(type==="planned"?" plan":"")});
+      const lblCls=type==="planned"?" plan":type==="industry"?" kcn":"";
+      m.bindTooltip(name,{permanent:true,direction:ll[1]>10.95&&ll[0]<106.7?"left":"right",offset:[8,0],className:"map-lbl"+lblCls});
     }
   });
 }
@@ -405,6 +428,7 @@ $("#baseBtn").onclick=()=>{map.removeLayer(baseLayers[baseIdx].layer);baseIdx=(b
 $("#layerbar").onclick=e=>{const b=e.target.closest("[data-q]");if(!b)return;const k=b.dataset.q;if(k==="ports"){const v=!(layers.port&&layers.depot);layers.port=v;layers.depot=v}else{layers[k]=!layers[k]}if(k==="labels")drawAll();syncVisibility()};
 pane.onclick=e=>{const z=e.target.closest("[data-zone]"),a=e.target.closest("[data-asset]"),rd=e.target.closest("[data-road]");if(z)chooseZone(+z.dataset.zone);if(a)chooseAsset(+a.dataset.asset,true);if(rd)chooseRoad(+rd.dataset.road)};
 pane.onchange=e=>{const k=e.target.dataset.layer;if(k){layers[k]=e.target.checked;if(k==="labels")drawAll();syncVisibility()}};
+$("#toggleLegend").onclick=()=>{const b=$("#legendBody"),h=b.hidden=!b.hidden;$("#toggleLegend").textContent=h?"Mở rộng":"Thu gọn"};
 $("#present").onclick=async()=>{const on=document.body.classList.toggle("present");$("#present").textContent=on?"Hiện bảng dữ liệu":"Trình chiếu ⛶";setTimeout(()=>map.invalidateSize(),150);try{if(on&&!document.fullscreenElement)await document.documentElement.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch{}};
 
 // Tìm kiếm địa điểm hoặc dán tọa độ Google Maps
